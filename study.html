@@ -158,6 +158,8 @@
   .study-tabs::-webkit-scrollbar { display: none; }
   /* 앱 메뉴·분류 단추 아래, 본문 맨 위에 둔다(강의 화면과 같은 순서) */
   main > .study-tabs { padding: 0; margin: 0 0 var(--ui-s5, 20px); border-bottom: 1px solid var(--ui-border); }
+  /* 스크롤해도 화면 메뉴는 위(고정된 헤더 바로 아래)에 붙어 있게. 헤더 높이는 아래 스크립트가 --study-header-h 로 넣는다 */
+  main > .study-tabs { position: sticky; top: var(--study-header-h, 0px); z-index: 90; background: var(--ui-bg); }
   .study-tabs button {
     background: none; border: none; color: var(--muted);
     padding: 11px 16px; cursor: pointer; font-size: 13.5px; font-weight: 600;
@@ -1356,6 +1358,16 @@
 </div>
 
 </main>
+<script>
+// 화면 메뉴(.study-tabs)를 고정된 헤더 바로 아래에 붙이기 위해 헤더 높이를 CSS 변수로 알려 준다.
+(() => {
+  const header = document.querySelector('body > header');
+  if (!header) return;
+  const set = () => document.documentElement.style.setProperty('--study-header-h', header.offsetHeight + 'px');
+  set();
+  if (window.ResizeObserver) new ResizeObserver(set).observe(header); else window.addEventListener('resize', set);
+})();
+</script>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
