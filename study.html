@@ -156,6 +156,8 @@
     max-width: 1100px; margin: 0 auto;
   }
   .study-tabs::-webkit-scrollbar { display: none; }
+  /* 앱 메뉴·분류 단추 아래, 본문 맨 위에 둔다(강의 화면과 같은 순서) */
+  main > .study-tabs { padding: 0; margin: 0 0 var(--ui-s5, 20px); border-bottom: 1px solid var(--ui-border); }
   .study-tabs button {
     background: none; border: none; color: var(--muted);
     padding: 11px 16px; cursor: pointer; font-size: 13.5px; font-weight: 600;
@@ -745,6 +747,10 @@
       <span class="today-badge" id="todayBadge"></span>
     </div>
   </div>
+</header>
+
+<main>
+<nav data-study-cats></nav>
   <nav class="study-tabs" role="tablist" aria-label="스페인어 학습 메뉴">
     <button type="button" role="tab" aria-selected="true" aria-controls="tab-home" class="active" onclick="showTab('home')">홈</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-plan" onclick="showTab('plan')">학습 계획</button>
@@ -755,10 +761,6 @@
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-progress" onclick="showTab('progress')">진도 체크</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-nexus" onclick="showTab('nexus')">넥서스 연동</button>
   </nav>
-</header>
-
-<main>
-<nav data-study-cats></nav>
 
 <!-- ══ HOME ══ -->
 <div id="tab-home" class="tab-content active">
