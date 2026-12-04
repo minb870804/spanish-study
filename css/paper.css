@@ -40,3 +40,16 @@
 /* 독서 페이지 — 로고 구조가 다르고(.brand > span) 페이지 제목이 h1 이다.
    app-design.css 에 덮어쓸 대상이 없으므로 :is(body,body.dark) 접두사를 쓴다. */
 :is(body,body.dark) :is(.brand > span, .reading-hero h1) { font-family: var(--ui-serif); font-weight: 400; letter-spacing: 0; }
+
+/* 스터디 분류 막대(스페인어 / 바이브코딩대학 뿌리 강의 / AI 독학) — js/app-shell.js 가 그린다.
+   스터디 헤더 안과 강의 페이지 본문 맨 위 두 곳에 들어가므로 페이지 규칙(header a, nav 등)에 지지 않게 접두사를 쓴다. */
+:is(body,body.dark) .study-cats { display:flex; gap:var(--ui-s2); overflow-x:auto; scrollbar-width:none; padding:var(--ui-s2) 0; margin:0; background:none; border:0; box-shadow:none; }
+:is(body,body.dark) .study-cats::-webkit-scrollbar { display:none; }
+:is(body,body.dark) .study-cats a { flex:none; display:inline-flex; align-items:center; min-height:var(--ui-control); padding:0 var(--ui-s4); border:1px solid var(--ui-border); border-radius:999px; background:var(--ui-card); color:var(--ui-muted); font-size:var(--ui-small); font-weight:700; text-decoration:none; white-space:nowrap; }
+:is(body,body.dark) .study-cats a:hover { color:var(--ui-accent); }
+:is(body,body.dark) .study-cats a[aria-current] { background:var(--ui-soft); color:var(--ui-accent); border-color:var(--ui-accent); }
+/* 스페인어 스터디 헤더 안에서는 로고 줄(.header-top)과 같은 폭·여백에 맞춘다 */
+:is(body,body.dark) header .study-cats { max-width:var(--ui-content); margin:0 auto; padding:0 var(--ui-s5) var(--ui-s2); }
+@media (max-width:767px) { :is(body,body.dark) header .study-cats { padding:0 var(--ui-s4) var(--ui-s2); } }
+/* 강의 페이지 본문 맨 위에서는 아래 제목과 띄운다 */
+:is(body,body.dark) main > .study-cats { margin-bottom:var(--ui-s4); }

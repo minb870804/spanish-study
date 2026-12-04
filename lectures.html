@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#F5F3EE">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<title>강의 | Minb</title>
+<title>스터디 | Minb</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@400&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
@@ -137,20 +137,21 @@
 <body>
 <header><div class="header-inner"><a class="brand" href="./"><img class="brand-mark" src="favicon.svg" alt="" width="36" height="36"><span>Minb</span></a><span class="profile" id="userName">강의</span><button class="ui-button" id="loginButton" type="button" onclick="login()">Google 로그인</button></div></header>
 <main>
+  <nav data-study-cats></nav>
   <!-- 로그인 전 / 불러오는 중 / 오류 안내 -->
   <section id="gate" class="empty" aria-live="polite">불러오는 중…</section>
 
   <!-- 1) 강의 목록 -->
   <section id="listView" hidden>
-    <p class="ui-eyebrow">나의 강의실</p>
-    <h1>강의</h1>
-    <p class="lead">교육자료를 읽고, 문제은행에서 새 시험지를 뽑아 풀어 보세요.</p>
+    <p class="ui-eyebrow">스터디</p>
+    <h1 id="listTitle">강의</h1>
+    <p class="lead" id="listLead">교육자료를 읽고, 문제은행에서 새 시험지를 뽑아 풀어 보세요.</p>
     <div id="courseList"></div>
   </section>
 
   <!-- 2) 강의 하나: 교육자료 / 시험 -->
   <section id="lectureView" hidden>
-    <nav class="crumb" aria-label="현재 위치"><a href="#/">강의</a><span aria-hidden="true">›</span><span id="crumbCourse"></span></nav>
+    <nav class="crumb" aria-label="현재 위치"><a id="crumbCourse" href="#/">강의 목록</a></nav>
     <div class="lecture-head">
       <h1 id="lectureTitle"></h1>
       <div class="tabs" role="navigation" aria-label="강의 메뉴">
@@ -202,6 +203,14 @@ function toast(message) {
 const userDoc = () => db.collection('users').doc(me.uid);
 const lectureById = id => lectures.find(l => l.id === id);
 const courseById = id => courses.find(c => c.id === id) || { title: '강좌', css: '' };
+// 스터디 분류 중 이 페이지가 보여 주는 강좌(?course=). 아직 올린 강의가 없어도 이름은 보이게 기본값을 둔다.
+const COURSE_DEFAULTS = {
+  'vibe-roots': { title: '바이브코딩 뿌리 강의', sub: '양실장의 바이브코딩대학' },
+  'ai-self': { title: 'AI 독학', sub: '내 프로젝트로 배우는 AI' }
+};
+const currentCourseId = () => new URLSearchParams(location.search).get('course') || 'vibe-roots';
+const courseInfo = id => ({ ...(COURSE_DEFAULTS[id] || { title: '강의', sub: '' }), ...(courses.find(c => c.id === id) || {}) });
+const listHref = id => `lectures.html?course=${encodeURIComponent(id)}#/`;
 
 // ── 기기 임시 저장: 계정·강의별로 풀던 시험지를 보관 ──
 const localKey = lid => `minb-lecture:${me?.uid || 'guest'}:${lid}`;
@@ -301,8 +310,10 @@ function route() {
   const lecture = lid && lectureById(lid);
   if (!lecture) return renderList();
   $('gate').hidden = true; $('listView').hidden = true; $('lectureView').hidden = false;
-  const course = courseById(lecture.courseId);
-  $('crumbCourse').textContent = course.title;
+  const course = courseInfo(lecture.courseId);
+  window.setStudyCategory?.(lecture.courseId);
+  $('crumbCourse').textContent = `‹ ${course.title}`;
+  $('crumbCourse').href = listHref(lecture.courseId);
   $('lectureTitle').textContent = `${lecture.no}강 ${lecture.title}`;
   document.title = `${lecture.no}강 ${lecture.title} | Minb`;
   $('tabStudy').href = `#/${lid}/study`; $('tabExam').href = `#/${lid}/exam`;
@@ -322,18 +333,18 @@ function lectureStats(l) {
   return { count: mine.length, last: mine[0], checked, inProgress: !!st.current };
 }
 function renderList() {
-  document.title = '강의 | Minb';
+  const cid = currentCourseId(), info = courseInfo(cid);
+  window.setStudyCategory?.(cid);
+  document.title = `${info.title} | Minb`;
+  $('listTitle').textContent = info.title;
+  $('listLead').textContent = `${info.sub ? info.sub + ' · ' : ''}교육자료를 읽고, 문제은행에서 새 시험지를 뽑아 풀어 보세요.`;
   $('gate').hidden = true; $('lectureView').hidden = true; $('listView').hidden = false;
-  if (!lectures.length) {
-    $('courseList').innerHTML = '<p class="empty">아직 올린 강의가 없어요. 공부 폴더에서 Claude에게 "웹에 올려줘"라고 하면 여기에 나타나요.</p>';
+  const items = lectures.filter(l => l.courseId === cid);
+  if (!items.length) {
+    $('courseList').innerHTML = '<p class="empty">이 분류에 아직 올린 강의가 없어요. 공부 폴더에서 Claude에게 "웹에 올려줘"라고 하면 여기에 나타나요.</p>';
     return;
   }
-  const groups = courses.length ? courses : [{ id: undefined, title: '강의' }];
-  $('courseList').innerHTML = groups.map(c => {
-    const items = lectures.filter(l => l.courseId === c.id || (!c.id && !courseById(l.courseId).id));
-    if (!items.length) return '';
-    return `<section class="course" aria-labelledby="course-${esc(c.id)}">
-      <div class="course-head"><h2 id="course-${esc(c.id)}">${esc(c.title)}</h2><span class="ui-meta">${esc(c.sub || '')} · ${items.length}강</span></div>
+  $('courseList').innerHTML = `<section class="course" aria-label="${esc(info.title)} 강의 목록">
       <div class="lecture-list">${items.map(l => {
         const s = lectureStats(l);
         return `<article class="lecture-item">
@@ -349,7 +360,6 @@ function renderList() {
           <div class="lecture-actions"><a class="ui-button" href="#/${esc(l.id)}/study">교육자료</a><a class="ui-button primary" href="#/${esc(l.id)}/exam">시험</a></div>
         </article>`;
       }).join('')}</div></section>`;
-  }).join('');
 }
 
 // ════════ 2) 교육자료 ════════
@@ -618,7 +628,7 @@ function drawResult(s) {
     <div class="panel"><div class="result-card">
       <div>객관식<b>${s.mcqScore}</b>/40</div><div>주관식<b>${s.subjScore}</b>/60</div><div>총점<b>${s.total}</b>/100</div>
     </div>
-    <div class="exam-actions"><a class="ui-button" href="#/">강의 목록</a><button class="ui-button primary" type="button" onclick="startNewSheet()">새 시험지 뽑기</button></div></div>
+    <div class="exam-actions"><a class="ui-button" href="${listHref(exam.lecture.courseId)}">강의 목록</a><button class="ui-button primary" type="button" onclick="startNewSheet()">새 시험지 뽑기</button></div></div>
     ${historyHtml(mine)}`;
 }
 

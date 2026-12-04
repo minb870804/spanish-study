@@ -65,7 +65,7 @@ function fakeFirebase(seed) {
   };
 }
 
-async function open(browser, width = 1280, hash = '#/') {
+async function open(browser, width = 1280, hash = '#/', query = '?course=c1') {
   const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', timezoneId: 'Asia/Seoul' });
   await context.addInitScript(fakeFirebase, SEED);
   await context.route('**/*', route => {
@@ -80,7 +80,7 @@ async function open(browser, width = 1280, hash = '#/') {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('dialog', d => d.accept());
-  await page.goto('https://minb.test/lectures.html' + hash);
+  await page.goto('https://minb.test/lectures.html' + query + hash);
   return { page, context, errors };
 }
 
@@ -205,13 +205,38 @@ test('교육자료: 목차, 셀프 체크 저장, 복습 링크로 장 이동', 
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+test('스터디 분류: 메뉴는 스터디 하나, 분류 막대 3개, 빈 분류 안내', async b => {
+  const { page, context, errors } = await open(b, 1280, '#/', '?course=ai-self');
+  try {
+    await page.locator('#listView').waitFor();
+    assert.deepEqual(await page.locator('.app-nav a').allInnerTexts().then(t => t.includes('강의')), false);
+    assert.equal(await page.locator('.app-nav a[aria-current]').innerText(), '스터디');
+    assert.deepEqual(await page.locator('.study-cats a').allInnerTexts(), ['스페인어', '바이브코딩대학 뿌리 강의', 'AI 독학']);
+    assert.equal(await page.locator('.study-cats a[aria-current]').innerText(), 'AI 독학');
+    assert.equal(await page.locator('#listTitle').innerText(), 'AI 독학');
+    assert.match(await page.locator('#courseList').innerText(), /이 분류에 아직 올린 강의가 없어요/);
+    assert.equal(await page.locator('.lecture-item').count(), 0);
+    for (const a of await page.locator('.study-cats a').all()) assert.ok((await a.boundingBox()).height >= 44);
+    await page.screenshot({ path: path.join(SHOTS, 'cats-ai-self-1280.png') });
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+test('강의를 열면 그 강의의 분류로 돌아가는 경로가 보인다', async b => {
+  const { page, context, errors } = await open(b, 1280, '#/c1-L1/study', '');
+  try {
+    await page.locator('#lectureView').waitFor();
+    assert.equal(await page.locator('#crumbCourse').innerText(), '‹ 테스트 강좌');
+    assert.match(await page.locator('#crumbCourse').getAttribute('href'), /course=c1#\/$/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
 for (const w of [375, 768]) test(`좁은 화면 ${w}px: 가로 넘침 없음, 목차는 선택 상자`, async b => {
   const { page, context, errors } = await open(b, w, '#/c1-L1/exam');
   try {
     await page.getByRole('button', { name: '새 시험지 뽑기' }).click();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.screenshot({ path: path.join(SHOTS, `exam-${w}.png`) });
-    await page.goto('https://minb.test/lectures.html#/c1-L1/study');
+    await page.goto('https://minb.test/lectures.html?course=c1#/c1-L1/study');
     await page.locator('#tocSelect').waitFor();
     assert.equal(await page.locator('#toc').isVisible(), false);
     assert.equal(await page.locator('#tocSelect').isVisible(), true);
