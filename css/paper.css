@@ -53,3 +53,5 @@
 /* 스크롤해도 분류 단추는 위에 붙어 있게. 고정 헤더가 있는 페이지(스페인어)는 --study-header-h 만큼 아래에,
    단추 줄 높이는 js/app-shell.js 가 --study-cats-h 로 알려 줘서 그 아래 고정 메뉴들이 이어 붙는다 */
 :is(body,body.dark) main > .study-cats { position:sticky; top:var(--study-header-h,0px); z-index:91; background:var(--ui-bg); }
+/* 휴대폰 폭에서는 화면이 좁아 분류 단추는 고정하지 않는다(스페인어 메뉴·시험 상단 바만 고정) */
+@media (max-width:767px) { :is(body,body.dark) main > .study-cats { position:static; } }

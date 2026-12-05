@@ -247,6 +247,21 @@ test('스크롤해도 분류 단추는 위에, 시험 상단 바는 그 바로 �
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+test('휴대폰 폭(375px)에서는 분류 단추를 고정하지 않고 시험 상단 바가 맨 위에 붙는다', async b => {
+  const { page, context, errors } = await open(b, 375, '#/c1-L1/exam');
+  try {
+    await page.getByRole('button', { name: '새 시험지 뽑기' }).click();
+    await page.evaluate(() => scrollTo(0, 2000));
+    await page.waitForTimeout(200);
+    const r = await page.evaluate(() => ({
+      catsBottom: Math.round(document.querySelector('.study-cats').getBoundingClientRect().bottom),
+      barTop: Math.round(document.querySelector('.exam-bar').getBoundingClientRect().top)
+    }));
+    assert.ok(r.catsBottom <= 0, '분류 단추가 화면에 남아 있다');
+    assert.equal(r.barTop, 0);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
 for (const w of [375, 768]) test(`좁은 화면 ${w}px: 가로 넘침 없음, 목차는 선택 상자`, async b => {
   const { page, context, errors } = await open(b, w, '#/c1-L1/exam');
   try {
