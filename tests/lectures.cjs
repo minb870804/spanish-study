@@ -230,6 +230,23 @@ test('강의를 열면 그 강의의 분류로 돌아가는 경로가 보인다'
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+test('스크롤해도 분류 단추는 위에, 시험 상단 바는 그 바로 아래에 붙는다', async b => {
+  const { page, context, errors } = await open(b, 1280, '#/c1-L1/exam');
+  try {
+    await page.getByRole('button', { name: '새 시험지 뽑기' }).click();
+    await page.evaluate(() => scrollTo(0, 2000));
+    await page.waitForTimeout(200);
+    const r = await page.evaluate(() => {
+      const c = document.querySelector('.study-cats').getBoundingClientRect(), e = document.querySelector('.exam-bar').getBoundingClientRect();
+      return { catsTop: Math.round(c.top), catsBottom: Math.round(c.bottom), barTop: Math.round(e.top), y: scrollY };
+    });
+    assert.ok(r.y > 500, '스크롤이 되지 않았다');
+    assert.equal(r.catsTop, 0);
+    assert.equal(r.barTop, r.catsBottom);
+    await page.screenshot({ path: path.join(SHOTS, 'exam-sticky-1280.png') });
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
 for (const w of [375, 768]) test(`좁은 화면 ${w}px: 가로 넘침 없음, 목차는 선택 상자`, async b => {
   const { page, context, errors } = await open(b, w, '#/c1-L1/exam');
   try {

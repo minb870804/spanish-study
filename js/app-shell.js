@@ -56,6 +56,9 @@
     slot.innerHTML=STUDY_CATS.map(([id,label,href])=>`<a href="${href}" data-cat="${id}">${label}</a>`).join('');
     const isLectures=/\/lectures(\.html)?$/.test(location.pathname);
     window.setStudyCategory(studyCat||(isLectures?(new URLSearchParams(location.search).get('course')||'vibe-roots'):'spanish'));
+    const setH=()=>document.documentElement.style.setProperty('--study-cats-h',slot.offsetHeight+'px');
+    setH();
+    if(window.ResizeObserver)new ResizeObserver(setH).observe(slot); else window.addEventListener('resize',setH);
   }
   function init() {
     renderStudyCats();

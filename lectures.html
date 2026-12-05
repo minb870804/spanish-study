@@ -58,7 +58,7 @@
 
   /* ── 교육자료: 넓은 화면은 왼쪽 목차 고정 ── */
   .study-layout { display:grid; grid-template-columns:220px minmax(0,1fr); gap:var(--ui-s5); align-items:start; }
-  .toc { position:sticky; top:var(--ui-s4); max-height:calc(100vh - 2*var(--ui-s4)); overflow:auto; display:grid; gap:2px; font-size:var(--ui-small); }
+  .toc { position:sticky; top:calc(var(--study-cats-h,0px) + var(--ui-s4)); max-height:calc(100vh - var(--study-cats-h,0px) - 2*var(--ui-s4)); overflow:auto; display:grid; gap:2px; font-size:var(--ui-small); }
   .toc button { text-align:left; border:0; background:none; color:var(--ui-text); padding:var(--ui-s2) var(--ui-s3); border-radius:var(--ui-radius-sm); cursor:pointer; font:inherit; line-height:1.4; min-height:36px; word-break:keep-all; }
   .toc button:hover { background:var(--ui-soft); }
   .toc .no { display:inline-block; min-width:1.8em; color:var(--ui-muted); font-weight:700; }
@@ -68,7 +68,7 @@
   /* ── 시험 ── */
   .exam-intro { display:flex; justify-content:space-between; gap:var(--ui-s4); flex-wrap:wrap; align-items:center; }
   .exam-intro p { margin:0; color:var(--ui-muted); line-height:1.7; word-break:keep-all; }
-  .exam-bar { position:sticky; top:0; z-index:15; display:flex; justify-content:space-between; align-items:center; gap:var(--ui-s3); flex-wrap:wrap; padding:var(--ui-s3) 0; background:var(--ui-bg); border-bottom:1px solid var(--ui-border); margin-bottom:var(--ui-s4); }
+  .exam-bar { position:sticky; top:var(--study-cats-h,0px); z-index:15; display:flex; justify-content:space-between; align-items:center; gap:var(--ui-s3); flex-wrap:wrap; padding:var(--ui-s3) 0; background:var(--ui-bg); border-bottom:1px solid var(--ui-border); margin-bottom:var(--ui-s4); }
   .exam-bar .progress { font-size:var(--ui-small); color:var(--ui-muted); }
   .exam-bar .score { font-weight:800; font-size:var(--ui-body); }
   .part-title { margin:var(--ui-s6) 0 var(--ui-s3); font-size:var(--ui-title); }

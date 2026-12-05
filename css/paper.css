@@ -49,4 +49,7 @@
 :is(body,body.dark) .study-cats a:hover { color:var(--ui-accent); }
 :is(body,body.dark) .study-cats a[aria-current] { background:var(--ui-soft); color:var(--ui-accent); border-color:var(--ui-accent); }
 /* 스페인어·강의 페이지 모두 본문 맨 위(앱 메뉴 바로 아래)에 두고 아래 내용과 띄운다 */
-:is(body,body.dark) main > .study-cats { margin-bottom:var(--ui-s4); }
+:is(body,body.dark) main > .study-cats { margin-bottom:0; padding:var(--ui-s2) 0 var(--ui-s4); }
+/* 스크롤해도 분류 단추는 위에 붙어 있게. 고정 헤더가 있는 페이지(스페인어)는 --study-header-h 만큼 아래에,
+   단추 줄 높이는 js/app-shell.js 가 --study-cats-h 로 알려 줘서 그 아래 고정 메뉴들이 이어 붙는다 */
+:is(body,body.dark) main > .study-cats { position:sticky; top:var(--study-header-h,0px); z-index:91; background:var(--ui-bg); }

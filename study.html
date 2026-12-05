@@ -159,7 +159,7 @@
   /* 앱 메뉴·분류 단추 아래, 본문 맨 위에 둔다(강의 화면과 같은 순서) */
   main > .study-tabs { padding: 0; margin: 0 0 var(--ui-s5, 20px); border-bottom: 1px solid var(--ui-border); }
   /* 스크롤해도 화면 메뉴는 위(고정된 헤더 바로 아래)에 붙어 있게. 헤더 높이는 아래 스크립트가 --study-header-h 로 넣는다 */
-  main > .study-tabs { position: sticky; top: var(--study-header-h, 0px); z-index: 90; background: var(--ui-bg); }
+  main > .study-tabs { position: sticky; top: calc(var(--study-header-h, 0px) + var(--study-cats-h, 0px)); z-index: 90; background: var(--ui-bg); }
   .study-tabs button {
     background: none; border: none; color: var(--muted);
     padding: 11px 16px; cursor: pointer; font-size: 13.5px; font-weight: 600;
