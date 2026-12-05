@@ -5685,7 +5685,7 @@
 "html>body:nth-of-type(1)>div:nth-of-type(2)": {"@":"div#toast","display":"block","position":"fixed","color":"rgb(255, 255, 255)","backgroundColor":"rgb(27, 29, 31)","backgroundImage":"none","fontSize":"13px","fontWeight":"700","fontFamily":"Outfit, \"Noto Sans KR\", sans-serif","lineHeight":"19.5px","padding":"12px 24px","margin":"0px","border":"0px none rgb(255, 255, 255)","borderRadius":"24px","boxShadow":"rgba(0, 0, 0, 0.25) 0px 8px 24px 0px","width":"48px","height":"24px","gap":"normal","flexDirection":"row","justifyContent":"normal","alignItems":"normal","textDecorationLine":"none"}
 }
 },
-"stylesheets": {"sheets":[{"id":"https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Noto+Serif+KR:wght@400&family=Outfit:wght@300;400;600;800&display=swap","rules":-1},{"id":"inline#1","rules":311},{"id":"css/ui.css","rules":95},{"id":"css/app-design.css","rules":109},{"id":"css/paper.css","rules":14}],"totalRules":529,"cssHash":"170ef9f62dccab01a89c26110802f3a2e6834e315ffcc3b127dcd7908506310b"}
+"stylesheets": {"sheets":[{"id":"https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Noto+Serif+KR:wght@400&family=Outfit:wght@300;400;600;800&display=swap","rules":-1},{"id":"inline#1","rules":313},{"id":"css/ui.css","rules":95},{"id":"css/app-design.css","rules":109},{"id":"css/paper.css","rules":14}],"totalRules":531,"cssHash":"cd3823a17368c5f3bfdd2aff6ee4ce5b246473bed436d6b6d6ba98bd64b88d5b"}
 },
 "diary.html": {
 "computed": {
