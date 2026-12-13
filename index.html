@@ -100,6 +100,7 @@
   <div class="dashboard-grid">
   <section class="card today-card" aria-labelledby="todayHeading">
     <div class="ui-section-head"><div><h2 id="todayHeading">오늘 할 일</h2><p class="ui-meta" id="todayCount"></p></div><button class="ui-button primary" onclick="openTodayQuickAdd()">＋ 일정 추가</button></div>
+    <progress id="todayProgress" aria-label="오늘 일정 완료율" hidden></progress>
     <div class="ui-agenda" id="todayAgenda"></div>
   </section>
   <!-- 가장 큰 메인 영역: 월간 달력 -->
@@ -326,7 +327,7 @@
     </div>
   </div>
 
-<section class="card shared-summary"><div><strong>함께 쓰는 공간</strong><p class="ui-meta" id="sharedStatus"></p></div><a class="ui-button" href="#settings">관리</a></section>
+<section class="card shared-summary"><details class="record-options"><summary>함께 쓰는 공간</summary><p class="ui-meta" id="sharedStatus"></p></details><a class="ui-button" href="#settings">관리</a></section>
 </div>
 <section id="settingsView" hidden aria-labelledby="settingsTitle"><div class="ui-section-head settings-intro"><div><p class="ui-eyebrow">나에게 맞게</p><h2 id="settingsTitle" tabindex="-1">설정</h2><p class="ui-meta">공유 공간과 홈 바로가기를 관리해요.</p></div><a href="#home" class="ui-button">홈으로</a></div></section>
 </main>
@@ -3546,7 +3547,7 @@ function renderUpcomingTodos() {
   // 오늘 포함 앞으로의 모든 미완료 일정을 마감일 순으로 (어제 이전만 제외)
   const cutoffKey = keyPlusDays(dateKey(new Date()), -1);
   const allItems = collectUpcomingTodos(cutoffKey);
-  const items = showAllUpcomingTodos ? allItems : allItems.slice(0, 8);
+  const items = showAllUpcomingTodos ? allItems : allItems.slice(0, 5);
   section.style.display = '';
   if (!allItems.length) {
     list.innerHTML = '<div class="empty-msg" style="padding:9px 2px 2px;">앞으로 예정된 미완료 일정이 없어요.</div>';
@@ -3574,8 +3575,8 @@ function renderUpcomingTodos() {
       <span class="tcat-badge" style="--cat-color:${cat.color}; cursor:default;">${esc(cat.name)}</span>
     </div>`;
   }).join('');
-  const more = allItems.length > 8
-    ? `<div class="upcoming-more"><button class="small-btn" onclick="toggleUpcomingTodos()">${showAllUpcomingTodos ? '접기' : `+${allItems.length - 8}개 더 보기`}</button></div>`
+  const more = allItems.length > 5
+    ? `<div class="upcoming-more"><button class="small-btn" onclick="toggleUpcomingTodos()">${showAllUpcomingTodos ? '접기' : `+${allItems.length - 5}개 더 보기`}</button></div>`
     : '';
   list.innerHTML = rows + more;
 }

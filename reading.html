@@ -82,8 +82,8 @@
 <header><div class="header-inner"><a class="brand" href="./"><img class="brand-mark" src="favicon.svg" alt="" width="36" height="36"><span>Minb</span></a><span class="profile" id="userName">독서 기록</span><div class="header-right"><button class="ui-button" id="loginButton" type="button" onclick="login()">Google 로그인</button><button class="ui-button" id="logoutButton" type="button" hidden onclick="logout()">로그아웃</button><button type="button" id="themeToggle" class="hbtn icon-btn" onclick="toggleTheme()" aria-label="테마 바꾸기" title="테마 바꾸기"></button></div></div></header>
 <main>
   <section class="reading-hero" aria-labelledby="pageTitle"><div><p class="ui-eyebrow">나만의 책장</p><h1 id="pageTitle">읽은 마음</h1><p>읽은 책과 오래 남은 생각들.</p></div><div class="reading-count" id="readingCount">0권 기록</div></section>
-  <div class="reading-actions" aria-label="독서 기록 바로가기"><button class="ui-button" type="button" onclick="showBookshelf()">내 책장 보기</button><button class="ui-button" type="button" onclick="newNote()">새 기록 쓰기</button></div>
-  <div class="layout">
+  <div class="reading-actions" aria-label="독서 기록 바로가기"><button class="ui-button" type="button" id="shelfView" aria-pressed="false" onclick="showBookshelf()">내 책장</button><button class="ui-button" type="button" id="writeView" aria-pressed="true" onclick="readingView(false)">기록 쓰기</button></div>
+  <div class="layout reading-layout">
     <section class="reading-card" aria-labelledby="editorTitle"><h2 id="editorTitle">독서감성문 쓰기</h2><p>읽는 중에도 편하게 남겨두세요.</p>
       <div class="form-grid">
         <div class="field"><label for="bookTitle">책 제목</label><input id="bookTitle" placeholder="예: 달러구트 꿈 백화점" autocomplete="off"></div>
@@ -95,7 +95,7 @@
       </div>
       <div class="form-actions"><span class="save-status" id="saveStatus" aria-live="polite"></span><div><button class="ui-button delete" id="deleteButton" hidden type="button" onclick="deleteNote()">삭제</button> <button class="ui-button primary reading-save" id="saveButton" type="button" onclick="saveNote()">기록 저장</button></div></div>
     </section>
-    <section class="reading-card" id="bookshelf" aria-labelledby="listTitle"><div class="list-head"><h2 id="listTitle" tabindex="-1">나의 책장</h2><button class="ui-button" type="button" onclick="newNote()">새 기록</button></div><div class="book-list" id="bookList"></div></section>
+    <section class="reading-card" id="bookshelf" hidden aria-labelledby="listTitle"><div class="list-head"><h2 id="listTitle" tabindex="-1">나의 책장</h2><button class="ui-button" type="button" onclick="newNote()">새 기록</button></div><div class="field"><label for="bookSearch">책장 검색</label><input type="search" id="bookSearch" placeholder="제목, 저자, 문장, 감상문…" oninput="renderList()"></div><div class="book-list" id="bookList"></div></section>
   </div>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -164,16 +164,23 @@ function updateSaveButton() {
   document.getElementById('deleteButton').disabled = !!pendingWrite;
   document.getElementById('loginButton').disabled = loginPending;
 }
+function readingView(shelf) {
+  document.querySelector('[aria-labelledby="editorTitle"]').hidden = shelf;
+  document.getElementById('bookshelf').hidden = !shelf;
+  document.getElementById('shelfView').setAttribute('aria-pressed', String(shelf));
+  document.getElementById('writeView').setAttribute('aria-pressed', String(!shelf));
+}
 function showBookshelf() {
+  readingView(true);
   document.getElementById('listTitle').focus();
-  document.getElementById('bookshelf').scrollIntoView({block:'start'});
+
 }
 function newNote() {
   if (isDirty() && !confirm('작성 중인 내용을 지우고 새 기록을 시작할까요?')) return;
   editorRevision++;
   editingId = null;
   setForm(null); persistDraft(); renderList();
-  document.getElementById('bookTitle').focus();
+  readingView(false); document.getElementById('bookTitle').focus();
 }
 function renderList() {
   const list = document.getElementById('bookList');
@@ -183,19 +190,26 @@ function renderList() {
     list.innerHTML = '<p class="empty">아직 기록한 책이 없어요. 오늘 마음에 남은 문장부터 적어 보세요.</p>';
     return;
   }
-  list.innerHTML = items.map(([id,note]) => {
+  const query = document.getElementById('bookSearch').value.trim().toLocaleLowerCase();
+  const matches = items.filter(([, note]) => ['bookTitle','bookAuthor','quote','reflection'].some(
+    key => (note.form?.[key] || '').toLocaleLowerCase().includes(query)));
+  if (!matches.length) {
+    list.innerHTML = '<p class="empty" role="status">검색 결과가 없어요. 다른 단어로 찾아보세요.</p>';
+    return;
+  }
+  list.innerHTML = matches.map(([id,note]) => {
     const form = note.form || {};
     return `<button class="book-entry ${id === editingId ? 'active' : ''}" type="button" data-note-id="${esc(id).replace(/"/g, '&quot;')}"><span class="book-title">${esc(form.bookTitle || '제목 없는 기록')}</span><span class="book-author">${esc(form.bookAuthor || '저자 미입력')}</span><span class="book-preview">${esc(form.reflection || form.quote || '아직 감상문을 쓰지 않았어요.')}</span><span class="book-meta"><span>${esc(form.emotion || '')}</span><span>${esc(form.finishedDate || '')}</span></span></button>`;
   }).join('');
   list.querySelectorAll('[data-note-id]').forEach(button => button.addEventListener('click', () => openNote(button.dataset.noteId)));
 }
 function openNote(id) {
-  if (editingId === id) { document.getElementById('bookTitle').focus(); return; }
+  if (editingId === id) { readingView(false); document.getElementById('bookTitle').focus(); return; }
   if (isDirty() && !confirm('작성 중인 내용을 지우고 다른 기록을 열까요?')) return;
   editorRevision++;
   editingId = id;
   setForm(notes[id]); persistDraft(); renderList();
-  document.getElementById('bookTitle').focus();
+  readingView(false); document.getElementById('bookTitle').focus();
 }
 async function saveNote() {
   if (pendingWrite || loginPending) return;
@@ -206,7 +220,7 @@ async function saveNote() {
     return;
   }
   const form = values();
-  if (!form.bookTitle.trim()) { toast('책 제목을 입력해 주세요.'); document.getElementById('bookTitle').focus(); return; }
+  if (!form.bookTitle.trim()) { toast('책 제목을 입력해 주세요.'); readingView(false); document.getElementById('bookTitle').focus(); return; }
   if (!form.reflection.trim() && !form.quote.trim()) { toast('감상문 또는 마음에 남은 문장을 적어 주세요.'); document.getElementById('reflection').focus(); return; }
   const uid = currentUser.uid, account = accountRevision, editor = editorRevision;
   const id = editingId || `book_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
@@ -223,7 +237,7 @@ async function saveNote() {
       formBaseline = { ...form };
       document.getElementById('deleteButton').hidden = false;
       const stored = persistDraft();
-      if (stored) status(isDirty() ? '저장 후 변경한 내용이 있어요. 다시 저장해 주세요.' : '저장했어요.');
+      if (stored) status(isDirty() ? '저장 후 변경한 내용이 있어요. 다시 저장해 주세요.' : '저장됨');
     }
     renderList();
     toast('독서감성문을 저장했어요.');
@@ -282,6 +296,8 @@ auth.onAuthStateChanged(user => {
   const guestDraft = !previousUid ? readDraft(null) : null;
   if (authInitialized && previousUid === user?.uid) return;
   if (authInitialized) persistDraft();
+  document.getElementById('bookSearch').value = '';
+  readingView(false);
   if (unsubNotes) { unsubNotes(); unsubNotes = null; }
   accountRevision++; editorRevision++;
   currentUser = user; notes = {}; editingId = null; pendingWrite = null;
@@ -345,7 +361,7 @@ function applyTheme() {
   if (meta) meta.setAttribute('content', document.body.classList.contains('dark') ? '#101112' : '#F5F3EE');
 }
 fieldIds.forEach(id => ['input','change'].forEach(event => document.getElementById(id).addEventListener(event, () => {
-  if (persistDraft()) status(isDirty() ? '임시 저장됨 · 기록 저장을 눌러 완료해 주세요.' : '');
+  if (persistDraft()) status(isDirty() ? '임시 저장됨' : '');
 })));
 window.addEventListener('beforeunload', event => {
   if (!persistDraft() && isDirty()) { event.preventDefault(); event.returnValue = ''; }

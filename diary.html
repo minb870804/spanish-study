@@ -416,21 +416,10 @@
     <div class="card diary-editor-card" id="diaryEditorCard">
       <div class="card-title"><span>일기 쓰기</span><span class="save-hint" id="saveHint" role="status" aria-live="polite"></span></div>
       <div class="editor-date-row">
-        <input type="date" id="entryDate" aria-label="일기 날짜" onchange="loadEntry(this.value)">
+        <input type="date" id="entryDate" aria-label="일기 날짜" onchange="navigateDiary(this.value)">
         <button type="button" class="ghost-btn" style="color: var(--text);" onclick="goTodayEntry()">오늘</button>
       </div>
-      <div class="prompt-card">
-        <div>
-          <div class="prompt-label">오늘의 질문</div>
-          <div class="prompt-text" id="promptText"></div>
-        </div>
-        <div class="prompt-actions">
-          <button type="button" class="ghost-btn" style="color: var(--text);" onclick="insertPrompt()">질문 넣기</button>
-          <button type="button" class="ghost-btn" style="color: var(--text);" onclick="rotatePrompt()">다른 질문</button>
-        </div>
-      </div>
       <div class="mood-row" id="moodRow" role="group" aria-label="기분 선택"></div>
-      <div class="feeling-row" id="feelingRow" role="group" aria-label="감정 태그 선택"></div>
       <textarea id="diaryArea" class="diary-area" aria-label="일기 내용" placeholder="오늘 하루는 어땠나요?&#10;&#10;기억에 남는 순간, 감정, 내일의 다짐… 무엇이든 좋아요." oninput="updateCharCount()"></textarea>
       <div class="editor-footer">
         <span class="char-count" id="charCount">0자</span>
@@ -439,6 +428,20 @@
           <button type="button" class="primary-btn" onclick="saveEntry()">저장하기</button>
         </div>
       </div>
+      <details class="record-options"><summary id="feelingSummary">감정 태그</summary>
+      <div class="feeling-row" id="feelingRow" role="group" aria-label="감정 태그 선택"></div>
+      </details>
+      <details class="record-options"><summary>오늘의 질문</summary>
+      <div class="prompt-card">
+        <div>
+          <div class="prompt-text" id="promptText"></div>
+        </div>
+        <div class="prompt-actions">
+          <button type="button" class="ghost-btn" style="color: var(--text);" onclick="insertPrompt()">질문 넣기</button>
+          <button type="button" class="ghost-btn" style="color: var(--text);" onclick="rotatePrompt()">다른 질문</button>
+        </div>
+      </div>
+      </details>
     </div>
   </div>
 
@@ -594,8 +597,7 @@ async function saveEntry() {
     diary[key] = entry;
     if (editingKey === key) {
       editorBaseline = entry;
-      flushDraft();
-      document.getElementById('saveHint').textContent = isDirty() ? '저장 후 변경한 내용이 있어요.' : '저장됨';
+      if (flushDraft()) document.getElementById('saveHint').textContent = isDirty() ? '저장 후 변경한 내용이 있어요.' : '저장됨';
       document.getElementById('deleteBtn').style.display = 'inline-block';
     } else {
       const draft = getDrafts(uid)[key];
@@ -610,8 +612,7 @@ async function saveEntry() {
     if (revision === diaryAuthRevision) {
       if (e.code === 'permission-denied') loadDiary();
       setDiarySync('error');
-      flushDraft();
-      document.getElementById('saveHint').textContent = '저장에 실패했어요. 다시 저장해 주세요.';
+      if (flushDraft()) document.getElementById('saveHint').textContent = '저장에 실패했어요. 다시 저장해 주세요.';
       toast('저장에 실패했어요. 입력한 내용은 그대로예요.');
     }
   } finally {
@@ -673,6 +674,8 @@ function feelingLabel(id) {
 function renderFeelingRow() {
   const row = document.getElementById('feelingRow');
   if (!row) return;
+  document.getElementById('feelingSummary').textContent = selectedFeelings.length
+    ? '감정 태그 · ' + selectedFeelings.map(feelingLabel).join(', ') : '감정 태그';
   row.innerHTML = FEELINGS.map(f => '<button type="button" class="feeling-btn ' + (selectedFeelings.includes(f.id) ? 'active' : '') + '" aria-pressed="' + selectedFeelings.includes(f.id) + '" onclick="toggleFeeling(\'' + f.id + '\')">' + f.icon + ' ' + f.label + '</button>').join('');
 }
 function toggleFeeling(id) {
@@ -743,7 +746,11 @@ function flushDraft() {
 }
 function scheduleDraft() {
   clearTimeout(draftTimer);
-  draftTimer = setTimeout(flushDraft, 400);
+  draftTimer = setTimeout(() => {
+    if (flushDraft() && !diaryWritePending && currentUser) {
+      document.getElementById('saveHint').textContent = isDirty() ? '임시 저장됨' : '';
+    }
+  }, 400);
 }
 function clearDraft(key, uid = currentUser?.uid) {
   if (!uid) return;
@@ -752,8 +759,22 @@ function clearDraft(key, uid = currentUser?.uid) {
   writeDrafts(uid, drafts);
 }
 
+function navigateDiary(key) {
+  const date = document.getElementById('entryDate');
+  if (!key || key === editingKey) {
+    date.value = editingKey;
+    return !!key;
+  }
+  if (!flushDraft() && isDirty() && !confirm('임시 저장하지 못했어요. 이동하면 작성 내용이 사라집니다. 이동할까요?')) {
+    date.value = editingKey;
+    return false;
+  }
+  loadEntry(key);
+  return true;
+}
+
 function loadEntry(key) {
-  if (key !== editingKey) flushDraft(); // 이동 전 작성 중이던 내용을 임시 저장
+  clearTimeout(draftTimer);
   editingKey = key;
   const e = diary[key];
   editorBaseline = e ? { ...e, feelings: [...(e.feelings || [])] } : {};
@@ -779,13 +800,13 @@ function loadEntry(key) {
   document.getElementById('deleteBtn').style.display = e ? 'inline-block' : 'none';
   renderMoodRow();
   renderFeelingRow();
-  updateCharCount();
+  updateCharCount(false);
   renderList(); // selected 표시 갱신
 }
-function goTodayEntry() { loadEntry(todayKey()); }
-function updateCharCount() {
+function goTodayEntry() { navigateDiary(todayKey()); }
+function updateCharCount(saveDraft = true) {
   document.getElementById('charCount').textContent = `${document.getElementById('diaryArea').value.length}자`;
-  scheduleDraft();
+  if (saveDraft) scheduleDraft();
 }
 
 // Ctrl/Cmd + S 로 바로 저장
@@ -855,7 +876,7 @@ function renderList() {
 }
 // 모바일 1열에서는 목록이 아래에 있으므로, 항목을 누르면 에디터로 자연스럽게 이동한다.
 function selectDiaryEntry(k) {
-  loadEntry(k);
+  if (!navigateDiary(k)) return;
   if (window.innerWidth <= 800) {
     document.getElementById('diaryEditorCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

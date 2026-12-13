@@ -111,3 +111,34 @@ body.dark .date-nav input[type=date],body.dark .editor-date-row input[type=date]
   :is(body,body.dark) .date-nav input { flex:1; }
   :is(body,body.dark) .insight-pill { padding:0 var(--ui-s2); }
 }
+
+/* 기록 화면의 공통 조작 영역 */
+body header .profile-badge { padding-block:0; min-width:0; }
+body header #userName { max-width:12ch; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+body header .logout-btn, body .feeling-row .feeling-btn, body .study-tabs button {
+  min-height:var(--ui-control); min-width:var(--ui-control);
+}
+body header .logout-btn { font:inherit; font-size:var(--ui-caption); padding:0 4px; }
+.record-options > summary { cursor:pointer; line-height:1.5; padding:12px 0; font-weight:600; color:var(--ui-text); }
+.record-options > summary:hover { color:var(--ui-accent); }
+.record-options + .record-options { border-top:1px solid var(--ui-border); }
+#todayProgress { accent-color:var(--ui-accent); width:100%; height:8px; margin-block:8px; }
+#partnerEntries .empty-msg { padding:8px 0; }
+#diaryArea, #bookshelf { scroll-margin-block:110px; }
+.layout.reading-layout { grid-template-columns:minmax(0,1fr); }
+.reading-layout .reading-card[hidden], #studyMore { display:none; }
+.reading-actions .ui-button[aria-pressed=true] { background:var(--ui-ink); color:var(--ui-on-ink); }
+#bookSearch { margin-bottom:16px; }
+.dia-card-header { scroll-margin-top:calc(var(--study-header-h, 0px) + var(--study-cats-h, 0px) + 110px); }
+@media(max-width:767px) {
+  body header .header-top, body header .header-inner { padding:8px 12px; gap:6px; }
+  body header .profile-badge { gap:4px; padding-inline:4px; }
+  body header #userName { max-width:6ch; }
+  body header .header-inner .profile { flex:0 1 auto; order:0; }
+  body header .header-right .nexus-link { display:none; }
+  body main > .study-tabs { display:grid; grid-template-columns:1.35fr repeat(5,minmax(0,1fr)); }
+  #studyMore { display:block; }
+  .study-tabs .study-extra { order:2; grid-column:span 2; }
+  .study-tabs:not(.expanded) .study-extra { display:none; }
+  .study-tabs:not(.expanded):has(.study-extra.active) #studyMore { color:var(--ui-accent); text-decoration:underline; }
+}

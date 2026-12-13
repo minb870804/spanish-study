@@ -757,14 +757,15 @@
 <main>
 <nav data-study-cats></nav>
   <nav class="study-tabs" role="tablist" aria-label="스페인어 학습 메뉴">
-    <button type="button" role="tab" aria-selected="true" aria-controls="tab-home" class="active" onclick="showTab('home')">홈</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="tab-plan" onclick="showTab('plan')">학습 계획</button>
+    <button type="button" role="tab" aria-selected="true" aria-controls="tab-home" class="active" onclick="showTab('home')">학습 현황</button>
+    <button type="button" role="tab" aria-selected="false" id="studyPlan" class="study-extra" aria-controls="tab-plan" onclick="showTab('plan')">학습 계획</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-vocab" onclick="showTab('vocab')">단어장</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-grammar" onclick="showTab('grammar')">문법</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-alphabet" onclick="showTab('alphabet')">발음</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-quiz" onclick="showTab('quiz')">퀴즈</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="tab-progress" onclick="showTab('progress')">진도 체크</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="tab-nexus" onclick="showTab('nexus')">넥서스 연동</button>
+    <button type="button" role="tab" aria-selected="false" id="studyProgress" class="study-extra" aria-controls="tab-progress" onclick="showTab('progress')">진도 체크</button>
+    <button type="button" role="tab" aria-selected="false" id="studyNexus" class="study-extra" aria-controls="tab-nexus" onclick="showTab('nexus')">넥서스 연동</button>
+    <button type="button" id="studyMore" aria-expanded="false" aria-controls="studyPlan studyProgress studyNexus" onclick="expandStudyMenu(this.getAttribute('aria-expanded') !== 'true')">더보기</button>
   </nav>
 
 <!-- ══ HOME ══ -->
@@ -2116,7 +2117,7 @@ function updateHomeToday() {
       <span>진행률</span><span>${prog.done}/${prog.total} 항목</span>
     </div>
     <div class="bar-wrap"><div class="bar-fill" style="width:${prog.total?Math.round(prog.done/prog.total*100):0}%"></div></div>
-    <button onclick="showTab('plan')" class="study-continue">${prog.done ? '이어서 학습하기' : '오늘 학습 시작하기'} →
+    <button onclick="continueStudy(${nextDia.num})" class="study-continue">${prog.done ? '이어서 학습하기' : '오늘 학습 시작하기'} →
     </button>
   `;
 }
@@ -2140,6 +2141,7 @@ function renderVocabSummary() {
   const all = getMergedVocab();
   const done = all.filter(v => s.words[v.es]).length;
   const needed = Math.max(0, all.length - done);
+  document.getElementById('review-needed').textContent = `복습 필요 ${needed}개`;
   const pct = all.length ? Math.round(done / all.length * 100) : 0;
   el.innerHTML = [
     { label:'암기 완료', value: done + '개' },
@@ -2790,16 +2792,31 @@ function toggleNexus() {
 // TABS
 // ══════════════════════════════════════
 const STUDY_TABS = ['home','plan','vocab','grammar','alphabet','quiz','progress','nexus'];
+function expandStudyMenu(open) {
+  const more = document.getElementById('studyMore');
+  more.parentElement.classList.toggle('expanded', open);
+  more.setAttribute('aria-expanded', String(open));
+  if (!open && more.parentElement.querySelector('.study-extra:focus')) more.focus();
+  more.textContent = open ? '접기' : '더보기';
+}
+function continueStudy(num) {
+  showTab('plan');
+  const heading = document.getElementById('dia-header-' + num);
+  if (!heading) return;
+  if (heading.getAttribute('aria-expanded') !== 'true') toggleDia(num);
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:'start'});
+}
 function showTab(id, opts = {}) {
   if (!STUDY_TABS.includes(id)) id = 'home';
   document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
-  document.querySelectorAll('.study-tabs button').forEach(b=>{
+  document.querySelectorAll('.study-tabs [role=tab]').forEach(b=>{
     b.classList.remove('active');
     b.setAttribute('aria-selected', 'false');
   });
   document.getElementById('tab-'+id).classList.add('active');
-  const idx = STUDY_TABS.indexOf(id);
-  const tabBtn = document.querySelectorAll('.study-tabs button')[idx];
+  const tabBtn = document.querySelector(`.study-tabs [aria-controls="tab-${id}"]`);
+  expandStudyMenu(!!tabBtn?.classList.contains('study-extra'));
   if (tabBtn) {
     tabBtn.classList.add('active');
     tabBtn.setAttribute('aria-selected', 'true');
@@ -2871,7 +2888,11 @@ function savePracticeDraft() {
   s.practiceLog[key] = { ...prev, answer: document.getElementById('practiceAnswer').value, es: item.es, ko: item.ko, updatedAt: Date.now() };
   const drafts = getPracticeDrafts();
   drafts[key] = s.practiceLog[key];
-  savePracticeDrafts(drafts);
+  try { savePracticeDrafts(drafts); }
+  catch {
+    document.getElementById('practiceStatus').textContent = '임시 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.';
+    return;
+  }
   document.getElementById('practiceStatus').textContent = '임시 저장됨';
 }
 async function savePractice(done) {
@@ -2889,8 +2910,13 @@ async function savePractice(done) {
   const entry = s.practiceLog[key];
   const drafts = getPracticeDrafts();
   drafts[key] = entry;
-  savePracticeDrafts(drafts);
-  saveState(s);
+  try {
+    savePracticeDrafts(drafts);
+    saveState(s);
+  } catch {
+    document.getElementById('practiceStatus').textContent = '저장하지 못했어요. 기기 저장 공간을 확인하고 다시 시도해 주세요.';
+    return;
+  }
   const uid = currentUser && currentUser.uid;
   const saved = await syncToFirestore({ type: 'practice', date: key, entry });
   if (!currentUser || currentUser.uid !== uid) return;

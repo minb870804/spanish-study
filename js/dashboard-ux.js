@@ -170,8 +170,22 @@ function openAgendaEntry(button) {
 function renderDashboardOverview() {
   const today=dateKey(new Date()), entries=collectDayAgenda(today);
   const left=entries.filter(item=>!item.done).length;
-  document.getElementById('todayCount').textContent=entries.length?`${entries.length}개 일정 중 ${left}개 남았어요`:'오늘을 가볍게 시작해 보세요';
-  document.getElementById('todayAgenda').innerHTML=entries.length?agendaMarkup(entries):'<p class="ui-empty">오늘 예정된 일정이 없어요.<br>하고 싶은 일을 하나 추가해 보세요.</p>';
+  const completed = entries.length - left;
+  const progress = document.getElementById('todayProgress');
+  progress.hidden = !entries.length;
+  progress.max = entries.length || 1;
+  progress.value = completed;
+  document.getElementById('todayCount').textContent = entries.length
+    ? `${completed}/${entries.length}개 완료 · ${left ? left + '개 남음' : '모두 완료'}` : '';
+  const agenda = document.getElementById('todayAgenda');
+  const expanded = agenda.querySelector('details')?.open;
+  agenda.innerHTML = entries.length
+    ? agendaMarkup(entries.slice(0, left))
+    : '<p class="ui-empty">오늘 예정된 일정이 없어요.<br>하고 싶은 일을 하나 추가해 보세요.</p>';
+  if (completed) {
+    agenda.insertAdjacentHTML('beforeend', `<details class="record-options" ${expanded ? 'open' : ''}>
+      <summary>완료한 일정 ${completed}개</summary>${agendaMarkup(entries.slice(left))}</details>`);
+  }
   const shared=document.getElementById('sharedStatus');
   shared.textContent=isShared()?`${(spaceData.members||[]).length}명이 함께 일정을 나누고 있어요`:'초대 코드로 함께 쓰는 공간을 연결하세요';
 }

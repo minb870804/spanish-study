@@ -306,17 +306,17 @@
 
   <!-- 상대방이 써준 일기: 페이지를 열자마자 가장 먼저 읽히도록 맨 위에 둔다 -->
   <div class="card" style="margin-bottom: 18px;">
-    <div class="card-title"><span><span id="partnerLabel">멤버</span>의 일기</span></div>
+    <div class="card-title"><span><span id="partnerLabel">멤버</span>의 일기</span><button class="ui-button" type="button" onclick="document.getElementById('diaryArea').focus()">내 일기 쓰기</button></div>
     <div id="partnerEntries"></div>
   </div>
 
-  <div class="card" style="margin-bottom: 18px;">
-    <div class="card-title"><span>함께 쓰는 사람</span></div>
+  <details class="record-options">
+    <summary>함께 쓰는 사람</summary>
     <div class="member-chips" id="memberChips"></div>
     <div id="soloHint" style="display:none; font-size: 12.5px; color: var(--muted); margin-top: 10px; line-height: 1.6;">
       함께 쓸 사람을 초대해 보세요. <a href="./" style="color: var(--rose); font-weight: 700;">Minb</a>에서 초대 코드를 공유하면 함께 쓸 수 있어요.
     </div>
-  </div>
+  </details>
 
   <div class="grid">
     <!-- 목록 -->
@@ -755,7 +755,9 @@ function renderPartners() {
     const time = t ? `${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 작성` : '';
     return `<div class="partner-entry">
       <div class="partner-head">${img} <span>${esc(e.mood || '📝')} ${esc(e.name || '멤버')}</span></div>
-      <div class="partner-text">${esc(e.text)}</div>
+      ${Array.from(e.text || '').length > 180
+        ? `<div class="partner-text">${esc(Array.from(e.text).slice(0,180).join(''))}</div><details class="record-options"><summary>이어서 읽기</summary><div class="partner-text">${esc(Array.from(e.text).slice(180).join(''))}</div></details>`
+        : `<div class="partner-text">${esc(e.text)}</div>`}
       <div class="partner-time">${time}</div>
     </div>`;
   }).join('');
@@ -782,7 +784,7 @@ function renderMoodRow() {
     `<button type="button" class="mood-btn ${m === selectedMood ? 'active' : ''}" aria-pressed="${m === selectedMood}" onclick="pickMood('${m}')">${m}</button>`
   ).join('');
 }
-function pickMood(m) { selectedMood = m; renderMoodRow(); persistSharedDraft(); }
+function pickMood(m) { selectedMood = m; renderMoodRow(); updateSharedDraft(); }
 function updateCharCount() {
   document.getElementById('charCount').textContent = `${document.getElementById('diaryArea').value.length}자`;
 }
@@ -864,7 +866,12 @@ document.addEventListener('visibilitychange', () => {
 // 뒤로가기 등으로 살아 있던 페이지가 복원된 경우
 window.addEventListener('pageshow', e => { if (e.persisted) jumpToTodayOnReturn(); });
 
-document.getElementById('diaryArea').addEventListener('input', persistSharedDraft);
+function updateSharedDraft() {
+  if (persistSharedDraft() && !sharedOperation) {
+    document.getElementById('saveHint').textContent = isDirty() ? '임시 저장됨' : '';
+  }
+}
+document.getElementById('diaryArea').addEventListener('input', updateSharedDraft);
 window.addEventListener('pagehide', persistSharedDraft);
 window.addEventListener('beforeunload', event => {
   if (!persistSharedDraft() && isDirty()) { event.preventDefault(); event.returnValue = ''; }

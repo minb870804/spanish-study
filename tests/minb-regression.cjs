@@ -21,6 +21,37 @@ async function pageFor(browser,file,options={}){
  const page=await context.newPage();page.setDefaultTimeout(4000);await page.goto('https://minb.test/'+file);await page.waitForTimeout(50);return{page,context};
 }
 const tests=[];const test=(name,fn)=>tests.push({name,fn});
+test('diary keeps unsaved text when selecting today twice', async p => {
+  const value = await p.evaluate(() => {
+    const area = document.getElementById('diaryArea');
+    area.value = '방금 쓴 내용';
+    area.dispatchEvent(new Event('input'));
+    goTodayEntry();
+    return area.value;
+  });
+  assert.equal(value, '방금 쓴 내용');
+});
+test('diary restores date when draft storage fails and navigation is cancelled', async p => {
+  const result = await p.evaluate(() => {
+    const date = document.getElementById('entryDate');
+    const before = date.value;
+    const area = document.getElementById('diaryArea');
+    area.value = '보존할 내용';
+    const original = Storage.prototype.setItem;
+    const confirmBefore = window.confirm;
+    try {
+      Storage.prototype.setItem = () => { throw new Error('저장 공간 부족'); };
+      window.confirm = () => false;
+      date.value = '2000-01-01';
+      date.dispatchEvent(new Event('change'));
+      return [date.value === before, area.value];
+    } finally {
+      Storage.prototype.setItem = original;
+      window.confirm = confirmBefore;
+    }
+  });
+  assert.deepEqual(result, [true, '보존할 내용']);
+});
 test('diary failed save preserves recoverable draft',async p=>{await p.locator('#diaryArea').fill('반드시 남아야 하는 글');await p.evaluate(()=>{void saveEntry()});await p.evaluate(()=>QA.reject(0));await p.evaluate(()=>flushDraft());await p.reload();await p.waitForTimeout(50);assert.equal(await p.locator('#diaryArea').inputValue(),'반드시 남아야 하는 글');});
 test('diary drafts do not cross accounts',async p=>{await p.locator('#diaryArea').fill('A의 비공개 초안');await p.evaluate(()=>flushDraft());await p.evaluate(()=>QA.setUser('B'));await p.waitForTimeout(50);assert.equal(await p.locator('#diaryArea').inputValue(),'');await p.evaluate(()=>QA.setUser('A'));await p.waitForTimeout(50);assert.equal(await p.locator('#diaryArea').inputValue(),'A의 비공개 초안');});
 test('diary delayed save preserves newer input',async p=>{await p.locator('#diaryArea').fill('처음 저장');await p.evaluate(()=>{void saveEntry()});await p.locator('#diaryArea').fill('저장 중 추가한 글');await p.evaluate(()=>QA.resolve(0));await p.waitForTimeout(50);assert.equal(await p.locator('#diaryArea').inputValue(),'저장 중 추가한 글');assert.equal(await p.evaluate(()=>isDirty()),true);});
