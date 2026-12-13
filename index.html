@@ -102,6 +102,7 @@
     <div class="ui-section-head"><div><h2 id="todayHeading">오늘 할 일</h2><p class="ui-meta" id="todayCount"></p></div><button class="ui-button primary" onclick="openTodayQuickAdd()">＋ 일정 추가</button></div>
     <progress id="todayProgress" aria-label="오늘 일정 완료율" hidden></progress>
     <div class="ui-agenda" id="todayAgenda"></div>
+    <button class="small-btn past-link" type="button" onclick="openSearchModal(true)">지난 오늘 · 한 달 전과 1년 전 보기</button>
   </section>
   <!-- 가장 큰 메인 영역: 월간 달력 -->
   <div class="card calendar-card">
@@ -125,7 +126,7 @@
     </div>
     <div id="monthCal"></div>
     <div class="calendar-links">
-      <button type="button" onclick="openMonthReport()">월 리포트</button>
+      <button type="button" onclick="openMonthReport()">월간 회고</button>
       <button type="button" onclick="openSobrietyModal()">금주 현황</button>
       <button type="button" onclick="goToday()">오늘로</button>
     </div>
@@ -518,7 +519,14 @@
       <span id="searchTitle">검색</span>
       <button type="button" class="small-btn" onclick="closeSearchModal()">닫기</button>
     </div>
-    <input id="searchInput" class="search-input" placeholder="할 일·메모 검색 (예: 병원)" aria-label="할 일 및 메모 검색" oninput="runSearch()">
+    <input id="searchInput" class="search-input" type="search" autocomplete="off" aria-label="일정, 메모, 일기, 독서 통합 검색" oninput="runSearch()">
+    <div class="record-filters">
+      <select class="modal-input" id="recordKind" aria-label="기록 종류" onchange="runSearch()">
+        <option value="">전체 기록</option><option>일정</option><option>메모</option><option>일기</option><option>독서</option>
+      </select>
+      <button type="button" class="ui-button" id="pastToggle" aria-pressed="false" onclick="recordReview.togglePast()">지난 오늘</button>
+    </div>
+    <p id="recordStatus" role="status" class="ui-meta"></p>
     <div id="searchResults" class="search-results"></div>
   </div>
 </div>
@@ -545,6 +553,7 @@
         <button type="button" class="small-btn" onclick="closeMonthReport()">닫기</button>
       </span>
     </div>
+    <section id="personalReview" class="report-section" aria-live="polite"></section>
     <div id="monthReportBody"></div>
   </div>
 </div>
@@ -561,6 +570,7 @@
 
 <script src="js/dashboard-ux.js"></script>
 <script src="js/diary-months.js"></script>
+<script src="js/record-review.js"></script>
 <script src="js/day-months.js"></script>
 <script src="js/day-persistence.js"></script>
 <script src="js/todo-editor.js"></script>
@@ -679,7 +689,14 @@ async function finishSignedInUser(user) {
   if (!user) return;
   const changedAccount = currentUser?.uid !== user.uid;
   currentUser = user;
-  if (changedAccount) { userData = null; resetDayStorage('personal'); resetDayStorage('shared'); initializeUiPreferences(user.uid); }
+  if (changedAccount) {
+    closeSearchModal();
+    closeMonthReport();
+    userData = spaceData = spaceId = null;
+    resetDayStorage('personal');
+    resetDayStorage('shared');
+    initializeUiPreferences(user.uid);
+  }
   document.getElementById('loginOverlay').style.display = 'none';
   document.getElementById('userProfile').style.display = 'flex';
   document.getElementById('userName').textContent = `${user.displayName || '사용자'}`;
@@ -721,8 +738,10 @@ auth.onAuthStateChanged(async (user) => {
   if (user) {
     await finishSignedInUser(user);
   } else {
+    closeSearchModal();
+    closeMonthReport();
     currentUser = null;
-    userData = null;
+    userData = spaceData = spaceId = null;
     resetDayStorage('personal');
     resetDayStorage('shared');
     initializeUiPreferences(null);
@@ -3314,45 +3333,23 @@ function closeSobrietyModal() {
 }
 
 // ── 할 일·메모 통합 검색 ──
-function openSearchModal() {
-  if (!spaceData) { toast('데이터를 불러오는 중이에요.'); return; }
+function openSearchModal(past = false) {
+  if (!spaceData || !currentUser || !userData) { toast('데이터를 불러오는 중이에요.'); return; }
+  recordReview.clearSearch();
   document.getElementById('searchModal').classList.add('open');
-  const input = document.getElementById('searchInput');
-  input.value = '';
-  document.getElementById('searchResults').innerHTML = '<div class="empty-msg" style="padding:12px 0 4px;">검색어를 입력해 보세요.</div>';
-  setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }, 80);
-}
-function closeSearchModal() { document.getElementById('searchModal').classList.remove('open'); }
-function runSearch() {
-  const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  const box = document.getElementById('searchResults');
-  if (!q) { box.innerHTML = '<div class="empty-msg" style="padding:12px 0 4px;">검색어를 입력해 보세요.</div>'; return; }
-  const hits = [];
-  allDayKeys().forEach(key => {
-    const day = getDay(key);
-    (day.todos || []).filter(isScheduleVisible).forEach(t => {
-      if (String(t.text || '').toLowerCase().includes(q) || String(t.location || '').toLowerCase().includes(q)) {
-        hits.push({ key, text: t.text, done: !!t.done, kind: '할 일' });
-      }
-    });
-    const notes = getDayNotes(day);
-    Object.keys(notes).forEach(cid => {
-      String(notes[cid] || '').split(/\n+/).forEach(line => {
-        if (line.trim() && line.toLowerCase().includes(q)) hits.push({ key, text: line.trim(), done: false, kind: '메모' });
-      });
-    });
+  document.getElementById('recordKind').disabled = scheduleFilter === 'shared';
+  recordReview.load(past);
+  queueMicrotask(() => {
+    if (document.getElementById('searchModal').classList.contains('open')) {
+      document.getElementById(past ? 'pastToggle' : 'searchInput').focus({preventScroll:true});
+    }
   });
-  hits.sort((a, b) => b.key.localeCompare(a.key)); // 최근 날짜 먼저
-  const top = hits.slice(0, 50);
-  box.innerHTML = top.length ? top.map(h => `
-    <button class="search-hit" onclick="closeSearchModal(); openWeekAgendaDay(${jsArg(h.key)})">
-      <span class="search-hit-date">${shortDateLabel(h.key)}</span>
-      <span class="search-hit-text ${h.done ? 'done' : ''}">${esc(h.text)}</span>
-      <span class="search-hit-kind">${h.kind}${h.done ? ' · 완료' : ''}</span>
-    </button>`).join('') + (hits.length > 50 ? `<div class="empty-msg" style="padding:8px 0 0;">외 ${hits.length - 50}건 더 있음</div>` : '')
-    : '<div class="empty-msg" style="padding:12px 0 4px;">검색 결과가 없어요.</div>';
-  applyTwemoji(box);
 }
+function closeSearchModal() {
+  document.getElementById('searchModal').classList.remove('open');
+  recordReview.clearSearch();
+}
+function runSearch() { recordReview.render(); }
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 function jsArg(value) { return escAttr(JSON.stringify(String(value))); }
@@ -5462,12 +5459,16 @@ function buildMonthReportText(report) {
 function openMonthReport() {
   if (!spaceData) { toast('데이터를 불러오는 중이에요.'); return; }
   lastMonthReport = buildMonthReport(calMonth);
-  document.getElementById('reportTitle').textContent = `${lastMonthReport.label} 리포트`;
+  document.getElementById('reportTitle').textContent = `${lastMonthReport.label} 회고`;
+  recordReview.monthly(new Date(calMonth));
   document.getElementById('monthReportBody').innerHTML = renderMonthReport(lastMonthReport);
   document.getElementById('reportModal').classList.add('open');
 }
 
 function closeMonthReport() {
+  recordReview.clearReport();
+  document.getElementById('monthReportBody').replaceChildren();
+  lastMonthReport = null;
   document.getElementById('reportModal').classList.remove('open');
 }
 

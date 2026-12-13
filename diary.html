@@ -547,6 +547,7 @@ auth.onAuthStateChanged(async (user) => {
 let unsubDiary = null;
 let diaryStorage = null;
 let diarySubscriptionRevision = 0;
+let linkedDay = new URLSearchParams(location.hash.slice(1)).get('day');
 function retryDiarySync() { if (currentUser) return loadDiary(); }
 function loadDiary() {
   if (!currentUser) return;
@@ -560,6 +561,15 @@ function loadDiary() {
     observe:observeDiarySnapshot, fail:() => setDiarySync('error'),
     receive:map => {
       diary = map;
+      if (linkedDay && /^\d{4}-\d{2}-\d{2}$/.test(linkedDay) && diary[linkedDay]) {
+        const target = linkedDay;
+        linkedDay = null;
+        history.replaceState(null, '', location.pathname + location.search);
+        if (navigateDiary(target)) {
+          viewMonth = new Date(target + 'T12:00:00');
+          document.getElementById('diaryEditorCard').scrollIntoView({block:'start'});
+        }
+      }
       if (isDirty() || diaryWritePending) { renderList(); renderStreak(); } else renderAll();
     }});
   unsubDiary = db.collection('users').doc(currentUser.uid).onSnapshot({includeMetadataChanges:true}, snap => {

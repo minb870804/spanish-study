@@ -130,6 +130,29 @@ for (const w of WIDTHS) {
   });
 }
 
+test('통합 검색은 네 종류의 기록을 찾고 공유 필터에서 개인 기록을 숨긴다', 375, async p => {
+  const result = await p.evaluate(async () => {
+    userData.personalDays = {'2026-10-02': {todos:[{id:'a',text:'산책 일정'}],notes:{etc:'산책 메모'}}};
+    userData.diaryStorage = 1;
+    userData.diary = {'2026-10-02': {text:'산책 일기'}};
+    userData.readingNotes = {abc:{form:{bookTitle:'산책 책',finishedDate:'2026-10-01'}}};
+    const search = async () => {
+      openSearchModal();
+      document.getElementById('searchInput').value = '산책';
+      runSearch();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const kinds = [...document.querySelectorAll('#searchResults .search-hit-kind')].map(node => node.textContent);
+      closeSearchModal();
+      return kinds.sort();
+    };
+    scheduleFilter = 'all';
+    const all = await search();
+    scheduleFilter = 'shared';
+    return [all, await search(), document.getElementById('searchResults').textContent];
+  });
+  assert.deepEqual(result, [['일정','메모','일기','독서'].sort(), [], '']);
+});
+
 test('검색과 테마는 헤더의 아이콘 버튼이다', 375, async p => {
   const header = p.locator('header .header-right');
   assert.equal(await header.locator('button[onclick="openSearchModal()"]').count(), 1);
@@ -158,7 +181,7 @@ test('달력 도구가 자리별로 나뉜다', 375, async p => {
   // 리포트·금주·오늘은 달력 아래 링크 줄
   const links = p.locator('.calendar-links button');
   assert.equal(await links.count(), 3);
-  assert.deepEqual((await links.allInnerTexts()).map(t => t.trim()), ['월 리포트', '금주 현황', '오늘로']);
+  assert.deepEqual((await links.allInnerTexts()).map(t => t.trim()), ['월간 회고', '금주 현황', '오늘로']);
   // 핸들러 보존
   assert.equal(await p.locator('.calendar-links button[onclick="openMonthReport()"]').count(), 1);
   assert.equal(await p.locator('.calendar-links button[onclick="openSobrietyModal()"]').count(), 1);

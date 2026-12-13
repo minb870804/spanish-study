@@ -273,6 +273,7 @@ async function deleteNote() {
     if (pendingWrite === operation) { pendingWrite = null; updateSaveButton(); }
   }
 }
+let linkedNote = new URLSearchParams(location.hash.slice(1)).get('note');
 function subscribe() {
   const account = accountRevision;
   unsubNotes = db.collection('users').doc(currentUser.uid).onSnapshot(snapshot => {
@@ -285,6 +286,12 @@ function subscribe() {
     }
     document.getElementById('deleteButton').hidden = !editingId || !notes[editingId];
     renderList();
+    if (linkedNote && Object.hasOwn(notes, linkedNote)) {
+      const target = linkedNote;
+      linkedNote = null;
+      history.replaceState(null, '', location.pathname + location.search);
+      openNote(target);
+    }
   }, error => {
     console.error('독서감성문 동기화 실패:', error);
     if (account === accountRevision) status('기록을 불러오지 못했어요. 연결을 확인하고 새로고침해 주세요.');
