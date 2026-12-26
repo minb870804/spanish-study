@@ -262,7 +262,8 @@ function loadFunctions(onSend) {
     'firebase-admin/app': { initializeApp() {} },
     'firebase-admin/firestore': { getFirestore: () => db, FieldValue: ServerFieldValue, FieldPath: ServerFieldPath },
     'web-push': { setVapidDetails() {}, sendNotification: async (sub, payload) => { sends.push(JSON.parse(payload)); if (onSend) await onSend(); } },
-    './gcal': {}
+    './gcal': {},
+    './agent-api': {}
   };
   const file = require.resolve(path.join(root, 'functions', 'index.js'));
   const original = Module._load;

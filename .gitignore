@@ -6,6 +6,7 @@ ios-app/node_modules/
 ios-app/ios/App/App/public/
 ios-app/ios/DerivedData/
 functions/node_modules/
+mcp/node_modules/
 functions/.env
 functions/.env.*
 !functions/.env.example

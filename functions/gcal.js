@@ -13,6 +13,7 @@
 // 처음부터 다시 계산해 바뀐 것만 보내고, 사라진 것은 지운다. 그래서 같은 변경이 두 번 와도 안전하다.
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { logger } = require('firebase-functions');
 // firebase-admin v14 모듈러 API 사용
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -313,6 +314,15 @@ exports.gcalFullSync = onDocumentWritten({ ...triggerOpts('googleCalendarLinks/{
   } catch (error) {
     await handleSyncError(uid, link, error, 'full');
   }
+});
+
+// 매일 새벽 한 번 전체를 다시 맞춘다. 저장 때 바로 반영하다 실패한 일정을 여기서 메운다.
+// 요청 시각만 적으면 gcalFullSync 가 사용자마다 따로 돌고, 달라진 일정만 구글로 보낸다.
+exports.gcalDailyResync = onSchedule({ schedule: '17 4 * * *', timeZone: 'Asia/Seoul', region: REGION }, async () => {
+  const links = (await db.collection('googleCalendarLinks').get()).docs.filter(d => d.get('refreshToken') && d.get('status') !== 'broken');
+  // 그사이 연결을 끊은 문서를 되살리지 않도록 set 이 아니라 update 를 쓴다.
+  const results = await Promise.allSettled(links.map(d => d.ref.update({ syncRequestedAt: Date.now() })));
+  logger.info('Google Calendar daily resync requested', { links: links.length, failed: results.filter(r => r.status === 'rejected').length });
 });
 
 // ── 연결·해제 ──

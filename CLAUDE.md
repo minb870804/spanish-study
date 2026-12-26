@@ -13,3 +13,8 @@
 - `main`에 푸시하면 Vercel이 운영(minb87.vercel.app)에 자동 배포한다. iOS 앱(Capacitor, `ios-app/`)은 이 주소를 불러오므로 웹 변경에 앱 재빌드가 필요 없다.
 - 그래서 `main` 푸시 = 운영 배포다. 작업은 브랜치에서 하고, `main` 반영은 사용자 확인 뒤에만 한다.
 - 디자인 규칙은 `DESIGN.md`를 따른다.
+
+## AI 일정 API (agentApi)
+- 안내는 `docs/agent-api.md`. 서버는 `functions/agent-api.js`·`agent-schedule.js`, 연결 도구는 `mcp/`.
+- 할 일의 저장 모양(`js/day-months.js`, `js/todo-editor.js`)을 바꾸면 `functions/agent-schedule.js`와 `tests/agent-api.cjs`도 함께 고친다.
+- Firebase 함수는 `main` 푸시로 배포되지 않는다. `firebase deploy --only functions:<이름>`으로 바뀐 함수만 올린다.

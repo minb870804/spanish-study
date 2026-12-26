@@ -507,3 +507,6 @@ async function sendReminderToUser(uid, payload) {
 
 // 구글 캘린더 자동 연동 (functions/gcal.js)
 Object.assign(exports, require('./gcal'));
+
+// AI 에이전트용 일정 API (functions/agent-api.js)
+Object.assign(exports, require('./agent-api'));

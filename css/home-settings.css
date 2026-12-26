@@ -28,3 +28,11 @@
 .gcal-note { margin:0; }
 .gcal-card .ui-meta { word-break:keep-all; overflow-wrap:break-word; }
 @media (max-width:767px) { .gcal-card { padding:var(--ui-s4); } }
+
+/* AI 연결 카드 */
+.agent-list { list-style:none; margin:var(--ui-s3) 0; padding:0; }
+.agent-list li { display:flex; align-items:center; justify-content:space-between; gap:var(--ui-s3); padding:var(--ui-s2) 0; }
+.agent-list li > span { display:flex; flex-direction:column; min-width:0; overflow-wrap:anywhere; }
+.agent-list .ui-button { flex:none; }
+.agent-input { display:block; width:100%; min-height:44px; box-sizing:border-box; margin:var(--ui-s2) 0; padding:var(--ui-s2) var(--ui-s3); border:1px solid var(--ui-border); border-radius:var(--ui-radius-sm, 10px); background:var(--ui-surface); color:var(--ui-text); font:inherit; font-size:16px; }
+.agent-check { display:flex; align-items:center; gap:var(--ui-s2); min-height:44px; }
