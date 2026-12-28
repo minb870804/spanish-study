@@ -18,3 +18,5 @@
 - 안내는 `docs/agent-api.md`. 서버는 `functions/agent-api.js`·`agent-schedule.js`, 연결 도구는 `mcp/`.
 - 할 일의 저장 모양(`js/day-months.js`, `js/todo-editor.js`)을 바꾸면 `functions/agent-schedule.js`와 `tests/agent-api.cjs`도 함께 고친다.
 - Firebase 함수는 `main` 푸시로 배포되지 않는다. `firebase deploy --only functions:<이름>`으로 바뀐 함수만 올린다.
+- Firestore 에뮬레이터로 시험할 때는 `--rules firestore.rules`를 꼭 넣는다. 빼면 기존 규칙 테스트 3개가 실패한다.
+- `tests/home-visual.cjs`는 기준 이미지가 오래돼 변경 전 코드에서도 3개가 실패한다(54/57). 이 3개는 이번 변경 탓으로 보지 않는다.
